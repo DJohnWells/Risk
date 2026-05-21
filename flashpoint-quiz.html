@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlashPoint IQ — Industrial Fluids Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --panel: #161616;
+    --border: #2a2a2a;
+    --text: #e8e0d0;
+    --muted: #666;
+    --accent: #ff6b1a;
+    --accent2: #ffcc00;
+    --green: #39d353;
+    --red: #ff4444;
+    --blue: #4da6ff;
+
+    --fp-hot: #ff6b1a;
+    --fp-warm: #ffcc00;
+    --fp-mid: #4da6ff;
+    --fp-low: #c084fc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Header */
+  header {
+    width: 100%;
+    max-width: 760px;
+    margin-bottom: 2.5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 8vw, 5rem);
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .iq-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    background: var(--accent2);
+    color: #000;
+    padding: 0.2em 0.5em;
+    border-radius: 2px;
+    vertical-align: middle;
+  }
+
+  .subtitle {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1.2rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Main quiz area */
+  #quiz-wrap {
+    width: 100%;
+    max-width: 760px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 2rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2rem 2rem 1.6rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .fluid-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.6rem;
+  }
+
+  .fluid-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.8rem, 5vw, 2.8rem);
+    letter-spacing: 0.03em;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 0.7rem;
+  }
+
+  .fluid-desc {
+    font-size: 0.88rem;
+    color: #aaa;
+    line-height: 1.6;
+    border-left: 2px solid var(--border);
+    padding-left: 0.9rem;
+    font-style: italic;
+  }
+
+  /* Answer buttons */
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  @media (max-width: 520px) {
+    .answers { grid-template-columns: 1fr; }
+  }
+
+  .ans-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem 1.1rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .ans-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(255,107,26,0.06);
+    transform: translateY(-1px);
+  }
+
+  .ans-btn .temp-range {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.35rem;
+    letter-spacing: 0.04em;
+    display: block;
+    line-height: 1;
+    margin-bottom: 0.2rem;
+  }
+
+  .ans-btn .temp-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+  }
+
+  /* Color accents per range */
+  .ans-btn[data-range="hot"] .temp-range { color: var(--fp-hot); }
+  .ans-btn[data-range="warm"] .temp-range { color: var(--fp-warm); }
+  .ans-btn[data-range="mid"] .temp-range { color: var(--fp-mid); }
+  .ans-btn[data-range="low"] .temp-range { color: var(--fp-low); }
+
+  .ans-btn.correct {
+    border-color: var(--green) !important;
+    background: rgba(57,211,83,0.08) !important;
+  }
+
+  .ans-btn.wrong {
+    border-color: var(--red) !important;
+    background: rgba(255,68,68,0.08) !important;
+  }
+
+  .ans-btn.reveal-correct {
+    border-color: var(--green) !important;
+    background: rgba(57,211,83,0.05) !important;
+  }
+
+  .ans-btn:disabled { cursor: default; transform: none !important; }
+
+  /* Feedback banner */
+  .feedback {
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    display: none;
+    border: 1px solid;
+  }
+
+  .feedback.correct {
+    background: rgba(57,211,83,0.08);
+    border-color: rgba(57,211,83,0.3);
+    color: var(--green);
+  }
+
+  .feedback.wrong {
+    background: rgba(255,68,68,0.08);
+    border-color: rgba(255,68,68,0.3);
+    color: #ff8888;
+  }
+
+  .feedback-icon {
+    font-size: 1rem;
+    margin-right: 0.4em;
+  }
+
+  /* Next button */
+  .next-btn {
+    display: none;
+    margin-top: 1.2rem;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    padding: 0.85rem 2rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    width: 100%;
+  }
+
+  .next-btn:hover {
+    background: #ff8c45;
+    transform: translateY(-1px);
+  }
+
+  /* Score screen */
+  #score-screen {
+    display: none;
+    width: 100%;
+    max-width: 760px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .score-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), var(--green));
+  }
+
+  .score-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+
+  .score-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 18vw, 10rem);
+    line-height: 1;
+    color: var(--accent);
+  }
+
+  .score-total {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .score-grade {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    margin-bottom: 2rem;
+  }
+
+  .grade-A { color: var(--green); }
+  .grade-B { color: var(--accent2); }
+  .grade-C { color: var(--accent); }
+  .grade-D { color: #ff8888; }
+
+  .review-list {
+    text-align: left;
+    margin: 2rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .review-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    border: 1px solid var(--border);
+  }
+
+  .review-item.correct-item { border-color: rgba(57,211,83,0.2); }
+  .review-item.wrong-item { border-color: rgba(255,68,68,0.2); }
+
+  .review-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 0.1rem; }
+
+  .review-fluid {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: 0.8rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .review-detail {
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+  }
+
+  .restart-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    padding: 1rem 3rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .restart-btn:hover {
+    background: #ff8c45;
+    transform: translateY(-2px);
+  }
+
+  /* Start screen */
+  #start-screen {
+    width: 100%;
+    max-width: 760px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .start-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2.5rem 2rem;
+  }
+
+  .start-card h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+    color: var(--accent2);
+  }
+
+  .start-card p {
+    font-size: 0.9rem;
+    color: #aaa;
+    line-height: 1.7;
+    margin-bottom: 1rem;
+  }
+
+  .range-preview {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+    margin: 1.5rem 0;
+  }
+
+  .range-chip {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.75rem;
+  }
+
+  .range-chip .rc-range {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+
+  .range-chip .rc-desc {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .start-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 4px;
+    padding: 1rem;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-top: 0.5rem;
+  }
+
+  .start-btn:hover {
+    background: #ff8c45;
+    transform: translateY(-1px);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: slideIn 0.35s ease forwards;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-row">
+    <h1>FlashPoint</h1>
+    <span class="iq-badge">IQ</span>
+  </div>
+  <div class="subtitle">Industrial Fluids Hazard Classification Quiz</div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--fp-hot)"></span> Above 500°F — Non-flammable / Combustible</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--fp-warm)"></span> 200–500°F — High flashpoint</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--fp-mid)"></span> 100–200°F — Moderate flashpoint</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--fp-low)"></span> Under 100°F — Highly flammable</div>
+  </div>
+</header>
+
+<!-- Start Screen -->
+<div id="start-screen">
+  <div class="start-card animate-in">
+    <h2>Know Your Flashpoints?</h2>
+    <p>Flashpoint is the lowest temperature at which a fluid produces enough vapor to ignite. Safety professionals, chemists, and engineers must know these ranges cold. Think you do?</p>
+    <p>You'll be shown 20 industrial fluids — each with a short description — and must classify their flashpoint into one of four temperature bands.</p>
+    <div class="range-preview">
+      <div class="range-chip">
+        <span class="rc-range" style="color:var(--fp-hot)">Above 500°F</span>
+        <span class="rc-desc">Non-flammable / Inert</span>
+      </div>
+      <div class="range-chip">
+        <span class="rc-range" style="color:var(--fp-warm)">200–500°F</span>
+        <span class="rc-desc">Combustible — Low hazard</span>
+      </div>
+      <div class="range-chip">
+        <span class="rc-range" style="color:var(--fp-mid)">100–200°F</span>
+        <span class="rc-desc">Combustible — Moderate</span>
+      </div>
+      <div class="range-chip">
+        <span class="rc-range" style="color:var(--fp-low)">Under 100°F</span>
+        <span class="rc-desc">Flammable — High hazard</span>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">BEGIN QUIZ →</button>
+  </div>
+</div>
+
+<!-- Quiz Area -->
+<div id="quiz-wrap" style="display:none;">
+  <div class="progress-label">
+    <span id="q-counter">Question 1 of 20</span>
+    <span id="score-live">Score: 0</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+  </div>
+
+  <div class="card animate-in" id="question-card">
+    <div class="fluid-tag" id="q-tag">FLUID #1 — PETROLEUM</div>
+    <div class="fluid-name" id="q-name">Gasoline</div>
+    <div class="fluid-desc" id="q-desc">The most common automotive fuel, refined from crude oil and used in spark-ignition engines worldwide.</div>
+  </div>
+
+  <div class="answers" id="answers-grid">
+    <button class="ans-btn" data-range="hot" onclick="answer(this, 'hot')">
+      <span class="temp-range">Above 500°F</span>
+      <span class="temp-label">Non-flammable / Inert</span>
+    </button>
+    <button class="ans-btn" data-range="warm" onclick="answer(this, 'warm')">
+      <span class="temp-range">200 – 500°F</span>
+      <span class="temp-label">High flashpoint</span>
+    </button>
+    <button class="ans-btn" data-range="mid" onclick="answer(this, 'mid')">
+      <span class="temp-range">100 – 200°F</span>
+      <span class="temp-label">Moderate flashpoint</span>
+    </button>
+    <button class="ans-btn" data-range="low" onclick="answer(this, 'low')">
+      <span class="temp-range">Under 100°F</span>
+      <span class="temp-label">Highly flammable</span>
+    </button>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">NEXT QUESTION →</button>
+</div>
+
+<!-- Score Screen -->
+<div id="score-screen">
+  <div class="score-card animate-in">
+    <div class="score-label">Final Score</div>
+    <div class="score-num" id="final-score">0</div>
+    <div class="score-total" id="final-total">out of 20 questions</div>
+    <div class="score-grade" id="score-grade"></div>
+
+    <div class="review-list" id="review-list"></div>
+
+    <button class="restart-btn" onclick="restartQuiz()">RETAKE QUIZ →</button>
+  </div>
+</div>
+
+<script>
+const ALL_FLUIDS = [
+  // UNDER 100°F — Highly Flammable
+  { name: "Gasoline (Petrol)", tag: "PETROLEUM", range: "low", fp: "~−45°F (−43°C)", desc: "The most common automotive fuel, refined from crude oil and used in spark-ignition internal combustion engines." },
+  { name: "Diethyl Ether", tag: "SOLVENT", range: "low", fp: "−49°F (−45°C)", desc: "A highly volatile laboratory solvent and historical anesthetic, used in organic synthesis and as a starting fluid for diesel engines in cold climates." },
+  { name: "Acetone", tag: "SOLVENT / KETONE", range: "low", fp: "0°F (−18°C)", desc: "A fast-evaporating industrial solvent widely used for cleaning, degreasing, and manufacturing resins, plastics, and adhesives." },
+  { name: "Isopropyl Alcohol (IPA)", tag: "ALCOHOL", range: "low", fp: "53°F (12°C)", desc: "A ubiquitous disinfectant and cleaning solvent used in electronics manufacturing, pharmaceuticals, and hand sanitizers." },
+  { name: "Toluene", tag: "AROMATIC SOLVENT", range: "low", fp: "40°F (4°C)", desc: "A benzene-derivative solvent used in paints, coatings, adhesives, and as a fuel additive to boost octane ratings." },
+  { name: "Methanol", tag: "ALCOHOL / FUEL", range: "low", fp: "52°F (11°C)", desc: "The simplest alcohol, used as a fuel, antifreeze, windshield washer fluid, and industrial feedstock for producing formaldehyde." },
+  { name: "Ethanol (Anhydrous)", tag: "ALCOHOL / FUEL", range: "low", fp: "55°F (13°C)", desc: "Pure grain alcohol used as a biofuel additive, industrial solvent, and the active ingredient in alcoholic beverages." },
+  { name: "Jet Fuel (Jet A)", tag: "AVIATION FUEL", range: "mid", fp: "~100–150°F (38–66°C)", desc: "The standard kerosene-based aviation turbine fuel used by commercial airlines and military jet aircraft globally." },
+  { name: "Hexane", tag: "ALIPHATIC SOLVENT", range: "low", fp: "−7°F (−22°C)", desc: "A petroleum-derived solvent used in vegetable oil extraction, rubber cement, and as a cleaning agent in printing and textile industries." },
+  { name: "Xylene (Mixed)", tag: "AROMATIC SOLVENT", range: "low", fp: "81°F (27°C)", desc: "A widely used aromatic solvent in paint thinners, varnishes, and as a feedstock in petrochemical manufacturing of polymers." },
+
+  // 100–200°F — Moderate Flashpoint
+  { name: "Kerosene (K-1)", tag: "DISTILLATE FUEL", range: "mid", fp: "~100–162°F (38–72°C)", desc: "A clean-burning distillate fuel used for home heating, jet engines, lamps, and as a solvent in agricultural sprays." },
+  { name: "Mineral Spirits", tag: "PETROLEUM SOLVENT", range: "mid", fp: "~105–145°F (40–63°C)", desc: "A petroleum-distillate solvent used to thin oil-based paints, clean brushes, and degrease metal parts in manufacturing." },
+  { name: "Turpentine", tag: "NATURAL SOLVENT", range: "low", fp: "~95°F (35°C)", desc: "A plant-derived resin solvent distilled from pine sap, used for thinning oil paint and as a raw material in chemical synthesis." },
+  { name: "Diesel Fuel (No. 2)", tag: "PETROLEUM FUEL", range: "mid", fp: "~125–180°F (52–82°C)", desc: "The primary fuel for compression-ignition engines in trucks, trains, ships, and industrial generators worldwide." },
+  { name: "Raw Linseed Oil", tag: "DRYING OIL", range: "warm", fp: "~432°F (222°C)", desc: "Unprocessed oil pressed from flax seeds, used as a wood preservative and paint binder; classified as a combustible liquid at its elevated flashpoint." },
+  { name: "Boiled Linseed Oil", tag: "DRYING OIL", range: "mid", fp: "~170°F (77°C)", desc: "Heat-treated linseed oil with added driers used as a fast-curing wood finish; the reduced flashpoint increases fire hazard especially on saturated rags." },
+  { name: "Pine Oil", tag: "NATURAL EXTRACT", range: "mid", fp: "~172°F (78°C)", desc: "A terpene-rich oil steam-distilled from pine trees, used as an industrial disinfectant, flotation agent in mining, and cleaning product." },
+  { name: "Cyclohexane", tag: "CYCLOALKANE SOLVENT", range: "low", fp: "1°F (−17°C)", desc: "A non-polar solvent used in the production of nylon intermediates and as an extraction solvent in laboratory and industrial settings." },
+  { name: "No. 2 Fuel Oil", tag: "HEATING OIL", range: "mid", fp: "~126–204°F (52–96°C)", desc: "A residual petroleum product used in residential and commercial heating systems (oil furnaces) throughout colder climates." },
+
+  // 200–500°F — High Flashpoint
+  { name: "Motor Oil (SAE 30)", tag: "LUBRICANT", range: "warm", fp: "~400°F (204°C)", desc: "A mineral-based crankcase lubricant that reduces friction between moving engine parts and dissipates heat in internal combustion engines." },
+  { name: "Hydraulic Fluid (Mineral)", tag: "HYDRAULIC OIL", range: "warm", fp: "~300–390°F (149–199°C)", desc: "A petroleum-based fluid used to transmit power in hydraulic systems, from industrial presses to aircraft landing gear." },
+  { name: "Gear Oil (80W-90)", tag: "GEAR LUBRICANT", range: "warm", fp: "~380°F (193°C)", desc: "A high-viscosity lubricant formulated for manual transmissions, differentials, and gearboxes subject to extreme pressure." },
+  { name: "Transformer Oil", tag: "ELECTRICAL INSULATING OIL", range: "warm", fp: "~284–320°F (140–160°C)", desc: "A highly refined mineral oil used as an electrical insulator and coolant in power transformers and high-voltage switchgear." },
+  { name: "Glycerin (Glycerol)", tag: "POLYOL", range: "warm", fp: "~320°F (160°C)", desc: "A viscous, non-toxic triol produced as a biodiesel byproduct and used as a humectant in cosmetics, food, and pharmaceutical formulations." },
+  { name: "Soybean Oil", tag: "VEGETABLE OIL", range: "warm", fp: "~540°F (282°C)", desc: "A plant-derived cooking and industrial oil used in food processing, ink manufacturing, and as a biodiesel feedstock." },
+  { name: "Canola Oil", tag: "VEGETABLE OIL", range: "warm", fp: "~490°F (254°C)", desc: "A low-saturated-fat vegetable oil used extensively in food frying and processing, and as a base for biodegradable lubricants." },
+  { name: "Polyalkylene Glycol (PAG)", tag: "SYNTHETIC LUBRICANT", range: "warm", fp: "~400–500°F (204–260°C)", desc: "A water-soluble synthetic lubricant base oil used in compressors, refrigeration systems, and metalworking fluids." },
+  { name: "Cutting Fluid (Straight Oil)", tag: "METALWORKING FLUID", range: "warm", fp: "~300–400°F (149–204°C)", desc: "A petroleum-based coolant/lubricant used during metal machining operations to reduce heat and tool wear." },
+  { name: "Brake Fluid (DOT 3)", tag: "HYDRAULIC BRAKE FLUID", range: "warm", fp: "~230°F (110°C)", desc: "A glycol-ether–based hydraulic fluid that transmits pedal force to brake calipers in automotive braking systems." },
+  { name: "Corn Oil", tag: "VEGETABLE OIL", range: "warm", fp: "~490°F (254°C)", desc: "A refined oil pressed from maize germ used in frying, margarine production, and as a feedstock for bioplastics." },
+
+  // ABOVE 500°F — Non-flammable / Inert
+  { name: "Water", tag: "INORGANIC FLUID", range: "hot", fp: "None (non-flammable)", desc: "The universal industrial coolant and process fluid, used in heat exchangers, steam systems, and as a fire suppressant." },
+  { name: "Ethylene Glycol (Neat)", tag: "COOLANT / ANTIFREEZE", range: "hot", fp: "~232°F (111°C)", desc: "A diol-based antifreeze concentrate mixed with water to prevent engine cooling systems from freezing or boiling over in extreme temperatures." },
+  { name: "Propylene Glycol", tag: "COOLANT / FOOD-SAFE", range: "hot", fp: "~210°F (99°C)", desc: "A food-grade antifreeze and humectant used in HVAC systems, cosmetics, and pharmaceutical formulations where toxicity is a concern." },
+  { name: "Phosphate Ester Fluid", tag: "FIRE-RESISTANT HYDRAULIC", range: "hot", fp: ">500°F (260°C+)", desc: "A synthetic fire-resistant hydraulic fluid used in aviation control systems, power plants, and steel mills where ignition risk is critical." },
+  { name: "Polydimethylsiloxane (PDMS)", tag: "SILICONE OIL", range: "hot", fp: ">572°F (300°C)", desc: "A clear, inert silicone polymer used as a high-temperature dielectric fluid, mold release agent, and lubricant in extreme-condition applications." },
+  { name: "Perfluorocarbon (PFC) Oil", tag: "FLUORINATED FLUID", range: "hot", fp: "None (non-flammable)", desc: "A fully fluorinated, chemically inert fluid used in electronics immersion cooling, medical oxygen delivery, and eye surgery applications." },
+  { name: "Anhydrous Ammonia (liquid)", tag: "REFRIGERANT / CHEMICAL", range: "hot", fp: "None (non-flammable in air)", desc: "A widely used industrial refrigerant and nitrogen-source fertilizer that is toxic and corrosive but does not have a conventional flashpoint." },
+  { name: "Sulfuric Acid (conc.)", tag: "MINERAL ACID", range: "hot", fp: "None (non-flammable)", desc: "The highest-volume industrial chemical globally, used in fertilizer production, metal refining, battery acid, and chemical synthesis." },
+  { name: "Phosphoric Acid", tag: "MINERAL ACID", range: "hot", fp: "None (non-flammable)", desc: "A non-volatile inorganic acid used in fertilizers, food acidulants (cola drinks), metal surface treatment, and dental products." },
+  { name: "Liquid Nitrogen", tag: "CRYOGENIC FLUID", range: "hot", fp: "None (non-flammable)", desc: "An inert cryogenic fluid at −320°F used for flash-freezing food, cryopreservation, purging pipelines, and shrink-fitting metal parts." },
+  { name: "Hydrogen Peroxide (30%)", tag: "OXIDIZER", range: "hot", fp: "None (oxidizer, not flammable)", desc: "A strong oxidizing agent used for bleaching paper and textiles, wastewater treatment, and rocket propellant in high-concentration form." },
+  { name: "Sodium Hypochlorite Solution", tag: "DISINFECTANT / BLEACH", range: "hot", fp: "None (non-flammable)", desc: "Common industrial and household bleach used for water treatment, disinfection of surfaces, and pulp and paper manufacturing." },
+];
+
+// Fix linseed oil range (it was set twice)
+const fluids = ALL_FLUIDS.map(f => {
+  if (f.name === "Linseed Oil") return { ...f, range: "mid" };
+  return f;
+});
+
+const RANGES = {
+  hot:  { label: "Above 500°F", sub: "Non-flammable / Inert" },
+  warm: { label: "200–500°F",   sub: "High flashpoint" },
+  mid:  { label: "100–200°F",   sub: "Moderate flashpoint" },
+  low:  { label: "Under 100°F", sub: "Highly flammable" }
+};
+
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let results = [];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  questions = shuffle(fluids).slice(0, 20);
+  current = 0;
+  score = 0;
+  answered = false;
+  results = [];
+
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('quiz-wrap').style.display = 'block';
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = questions[current];
+
+  // Update progress
+  const pct = (current / questions.length) * 100;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('q-counter').textContent = `Question ${current + 1} of ${questions.length}`;
+  document.getElementById('score-live').textContent = `Score: ${score}`;
+
+  // Update card
+  document.getElementById('q-tag').textContent = `FLUID #${current + 1} — ${q.tag}`;
+  document.getElementById('q-name').textContent = q.name;
+  document.getElementById('q-desc').textContent = q.desc;
+
+  // Reset buttons
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach(btn => {
+    btn.disabled = false;
+    btn.classList.remove('correct', 'wrong', 'reveal-correct');
+    btn.style.opacity = '1';
+  });
+
+  // Hide feedback and next
+  const fb = document.getElementById('feedback');
+  fb.style.display = 'none';
+  fb.className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+
+  // Animate card
+  const card = document.getElementById('question-card');
+  card.classList.remove('animate-in');
+  void card.offsetWidth;
+  card.classList.add('animate-in');
+}
+
+function answer(btn, chosen) {
+  if (answered) return;
+  answered = true;
+
+  const q = questions[current];
+  const correct = q.range;
+  const isCorrect = chosen === correct;
+
+  if (isCorrect) score++;
+
+  // Style buttons
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach(b => {
+    b.disabled = true;
+    const r = b.getAttribute('data-range');
+    if (r === correct) {
+      b.classList.add(b === btn ? 'correct' : 'reveal-correct');
+    } else if (b === btn && !isCorrect) {
+      b.classList.add('wrong');
+    }
+    if (r !== correct && b !== btn) b.style.opacity = '0.35';
+  });
+
+  // Show feedback
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    fb.className = 'feedback correct';
+    fb.innerHTML = `<span class="feedback-icon">✓</span> Correct! <strong>${q.name}</strong> has a flashpoint of <strong>${q.fp}</strong>, placing it in the <strong>${RANGES[correct].label}</strong> category.`;
+  } else {
+    fb.className = 'feedback wrong';
+    fb.innerHTML = `<span class="feedback-icon">✗</span> Incorrect. <strong>${q.name}</strong> flashpoint is <strong>${q.fp}</strong> — that's <strong>${RANGES[correct].label}</strong>, not ${RANGES[chosen].label}.`;
+  }
+  fb.style.display = 'block';
+
+  // Record result
+  results.push({ fluid: q.name, correct: isCorrect, correctRange: correct, chosenRange: chosen, fp: q.fp });
+
+  // Update live score
+  document.getElementById('score-live').textContent = `Score: ${score}`;
+
+  // Show next button
+  const nextBtn = document.getElementById('next-btn');
+  if (current < questions.length - 1) {
+    nextBtn.textContent = 'NEXT QUESTION →';
+  } else {
+    nextBtn.textContent = 'SEE RESULTS →';
+  }
+  nextBtn.style.display = 'block';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) {
+    showScore();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quiz-wrap').style.display = 'none';
+  document.getElementById('score-screen').style.display = 'block';
+
+  const total = questions.length;
+  const pct = score / total;
+
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-total').textContent = `out of ${total} questions`;
+
+  let grade, gradeClass;
+  if (pct >= 0.9) { grade = "HAZMAT EXPERT"; gradeClass = "grade-A"; }
+  else if (pct >= 0.75) { grade = "PROCESS ENGINEER"; gradeClass = "grade-B"; }
+  else if (pct >= 0.55) { grade = "SAFETY TECH"; gradeClass = "grade-C"; }
+  else { grade = "NEEDS TRAINING"; gradeClass = "grade-D"; }
+
+  const gradeEl = document.getElementById('score-grade');
+  gradeEl.textContent = grade;
+  gradeEl.className = `score-grade ${gradeClass}`;
+
+  // Build review list
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  results.forEach(r => {
+    const div = document.createElement('div');
+    div.className = `review-item ${r.correct ? 'correct-item' : 'wrong-item'}`;
+    div.innerHTML = `
+      <span class="review-icon">${r.correct ? '✓' : '✗'}</span>
+      <div>
+        <div class="review-fluid">${r.fluid}</div>
+        <div class="review-detail">
+          ${r.correct
+            ? `Correct — ${RANGES[r.correctRange].label} (${r.fp})`
+            : `You chose: ${RANGES[r.chosenRange].label} | Actual: ${RANGES[r.correctRange].label} (${r.fp})`
+          }
+        </div>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+
+  const sc = document.querySelector('.score-card');
+  sc.classList.remove('animate-in');
+  void sc.offsetWidth;
+  sc.classList.add('animate-in');
+}
+
+function restartQuiz() {
+  document.getElementById('score-screen').style.display = 'none';
+  startQuiz();
+}
+</script>
+</body>
+</html>
